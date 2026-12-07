@@ -38,6 +38,7 @@ const ALL_GREEN = {
   changes: "success",
   lint: "success",
   typecheck: "success",
+  "release-data": "success",
   format: "success",
   test: "success",
   rust: "success",
