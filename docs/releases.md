@@ -14,9 +14,12 @@
 4. Read the draft, install at least one artefact on a real machine, and then
    publish it by hand.
 
-`workflow_dispatch` must be run from `main`. The workflow checks out the ref it
-was dispatched on, so dispatching from a feature branch would release that
-branch's code under a `main` version number.
+`workflow_dispatch` must be run from `main`, and the workflow now refuses
+anything else: the first job checks `github.ref` and fails with "Not dispatched
+from main" if it is a branch. That guard exists because the build jobs pin the
+released tag to the commit that was dispatched (`releaseCommitish`), so a
+release cut from a feature branch would publish a tag pointing at unreviewed
+code while the version check passed against a `main` that says something else.
 
 ## The builds are unsigned, for now
 

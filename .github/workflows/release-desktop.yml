@@ -70,12 +70,24 @@ jobs:
       # frontend's package.json and the Tauri config the installer is stamped
       # from. Checking both here is cheaper than discovering the mismatch in a
       # released artefact.
-      - name: Check the tag matches the app version
+      #
+      # The branch guard matters because the build jobs pin the tag to the
+      # dispatched commit. Without it, dispatching from a feature branch would
+      # publish a release whose tag points at that branch's commit while the
+      # version check passed against a `main` that says something else.
+      - name: Check the ref and the tag
         shell: bash
         env:
           TAG: ${{ inputs.tag }}
+          REF: ${{ github.ref }}
         run: |
           set -euo pipefail
+
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error title=Not dispatched from main::This ran from $REF. Release from main, so the tag points at reviewed code."
+            exit 1
+          fi
+
           version=$(node -e "process.stdout.write(require('./apps/desktop/package.json').version)")
           tauri_version=$(node -e "process.stdout.write(require('./apps/desktop/core/tauri.conf.json').version)")
           echo "tag:            $TAG"
@@ -91,7 +103,7 @@ jobs:
             echo "::error title=Versions disagree::apps/desktop/package.json says $version and core/tauri.conf.json says $tauri_version."
             exit 1
           fi
-          echo "::notice title=Tag checked::$TAG matches version $version"
+          echo "::notice title=Tag checked::$TAG matches version $version, on main"
 
   # ---------------------------------------------------------------------------
   # Build the installers
@@ -161,25 +173,62 @@ jobs:
 
       # The checksums job needs to find the tag the draft release was created
       # under, and tauri-action needs it to name the release.
+      #
+      # `projectPath: apps/desktop` is load-bearing, not tidiness. Without it the
+      # action runs the CLI at the repository root, where the Tauri CLI still
+      # finds `core/tauri.conf.json` by its config-file search - but resolves the
+      # *frontend* directory to the root, because that is where a package.json
+      # is. So `beforeBuildCommand` ran the repository's `npm run build`, which
+      # is the Next.js website, and the desktop build then died with "Unable to
+      # find your web assets ... your frontendDist is set to ../dist". All three
+      # matrix jobs failed that way, about ten seconds in. Running from
+      # apps/desktop makes the frontend directory the desktop package, so
+      # `npm run build` is the desktop build and `../dist` is where it writes.
+      #
+      # `releaseCommitish` pins the tag to the commit that was dispatched, so
+      # the released tag cannot end up pointing at a later commit on main whose
+      # version no longer matches it.
       - name: Build and attach to the draft release
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
+          projectPath: apps/desktop
           tagName: ${{ inputs.tag }}
           releaseName: "Skyboy ${{ inputs.tag }}"
+          releaseCommitish: ${{ github.sha }}
           # A maintainer publishes it, after reading what is in it.
           releaseDraft: true
           prerelease: false
           # Auto-update is not part of v0.1, so there is no updater manifest to
           # generate and no updater key involved. See docs/releases.md.
-          includeUpdaterJson: false
+          #
+          # Both of these default to `true` in tauri-action, which would look for
+          # an updater configuration that does not exist and try to upload `.sig`
+          # files that were never produced. They are named explicitly rather than
+          # left to the default so that turning auto-update on later is a visible
+          # change here.
+          uploadUpdaterJson: false
+          uploadUpdaterSignatures: false
           args: --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
 
-      - name: Note what was produced
+      # Reports what was actually produced, so the run log answers "is this
+      # signed?" without anyone reading the workflow. `env.` rather than
+      # `secrets.` on purpose: a secret interpolated into a `run:` body is the
+      # pattern GitHub warns about, and it is avoidable here because the job
+      # environment already holds the value.
+      - name: Note whether this build is signed
         shell: bash
+        env:
+          # Empty when the secret is absent, which is the case today.
+          HAS_APPLE: ${{ env.APPLE_CERTIFICATE != '' }}
+          HAS_WINDOWS: ${{ env.WINDOWS_CERTIFICATE != '' }}
         run: |
-          echo "::notice title=Signed?::Signing secrets were ${{ secrets.APPLE_CERTIFICATE == '' && 'absent' || 'present' }} for this build; unsigned installers are expected until certificates are added."
+          if [ "$HAS_APPLE" = "true" ] || [ "$HAS_WINDOWS" = "true" ]; then
+            echo "::notice title=Signed::A signing certificate was present for this build."
+          else
+            echo "::notice title=Unsigned::No signing certificate was present, so these installers are unsigned. Expected for v0.1; see docs/releases.md."
+          fi
 
   # ---------------------------------------------------------------------------
   # Checksums
