@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RELEASE } from "@/data/release";
 import { Logo } from "./logo";
 
 const LINKS = [
@@ -26,8 +27,8 @@ export function Footer() {
               </p>
             </div>
             <p className="mt-3 text-sm leading-relaxed text-body">
-              A desktop notifier for Claude Code and Codex. Alerts stay on your computer unless you
-              turn on phone push.
+              A desktop notifier for Claude Code and Codex. Alerts stay on your computer; the app
+              makes no network calls of its own.
             </p>
           </div>
           <nav className="flex max-w-xl flex-wrap gap-x-6 gap-y-2" aria-label="Footer">
@@ -50,7 +51,9 @@ export function Footer() {
           >
             contact@skyboy.in
           </a>
-          <p className="font-mono text-xs text-mute">Desktop app in progress. No installer yet.</p>
+          <p className="font-mono text-xs text-mute">
+            Version {RELEASE.version} is out for Windows. macOS is not available yet.
+          </p>
         </div>
       </div>
     </footer>
