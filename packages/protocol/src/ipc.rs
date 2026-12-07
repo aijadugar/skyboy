@@ -105,7 +105,12 @@ pub fn random_token() -> String {
     let mut bytes = [0u8; 16];
     // `getrandom` only fails if the platform has no entropy source at all, in
     // which case a partly-random name is still better than a fixed one.
-    let filled = getrandom::getrandom(&mut bytes).is_ok();
+    //
+    // `fill`, not `getrandom`: the crate renamed the function in 0.3 and the
+    // 0.2 spelling is gone in 0.4, which is what the workspace pins. The old
+    // name failing to resolve is a compile error, so this cannot silently fall
+    // back to a predictable token.
+    let filled = getrandom::fill(&mut bytes).is_ok();
     let mut token = String::with_capacity(32);
     for (index, byte) in bytes.iter().enumerate() {
         if !filled && index == 0 {
