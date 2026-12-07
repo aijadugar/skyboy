@@ -13,6 +13,24 @@
    `SHA256SUMS` file. Nothing is published, and nothing is announced.
 4. Read the draft, install at least one artefact on a real machine, and then
    publish it by hand.
+5. **After publishing**, update the website's release data and open a pull
+   request:
+
+   ```bash
+   node scripts/release-manifest.mjs v0.1.0 --check-urls
+   node scripts/check-release-data.mjs
+   ```
+
+   The first command regenerates `apps/web/src/data/release.ts` from the
+   published release: it refuses a draft, reads each installer's SHA-256 from
+   GitHub's own per-asset digest rather than recomputing it, fails if the Windows
+   installer is missing, writes `null` for a platform with no build, and with
+   `--check-urls` confirms every URL actually resolves. The second is the same
+   consistency check CI runs.
+
+   Do this _before_ announcing anything. The site's download button links to the
+   release assets, so the two have to agree, and a stale page offering a version
+   whose file is not there is worse than no page.
 
 `workflow_dispatch` must be run from `main`, and the workflow now refuses
 anything else: the first job checks `github.ref` and fails with "Not dispatched
