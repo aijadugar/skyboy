@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ComingSoonButton } from "./coming-soon-button";
+import { DownloadButton } from "./download-button";
 import { Logo } from "./logo";
 
 const NAV = [
@@ -37,7 +37,7 @@ export function SiteNav({ current = "/" }: { current?: string }) {
         </nav>
 
         <div className="flex items-center gap-3">
-          <ComingSoonButton />
+          <DownloadButton />
           <button
             type="button"
             className="rounded-sm border border-hairline bg-card px-3 py-2 font-mono text-xs uppercase tracking-[0.1em] text-ink lg:hidden"
