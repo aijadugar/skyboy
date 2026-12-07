@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { ComingSoonButton } from "@/components/coming-soon-button";
+import { DownloadButton } from "@/components/download-button";
 import { Footer } from "@/components/footer";
 import { Headline } from "@/components/headline";
+import { Planned } from "@/components/planned";
 import { SessionDemo } from "@/components/session-demo";
 import { SiteNav } from "@/components/site-nav";
+import { RELEASE, formatReleaseDate } from "@/data/release";
 
 const RULES = [
   {
@@ -14,12 +16,12 @@ const RULES = [
   {
     index: "02",
     title: "Local first",
-    body: "Prompts, code, and agent output stay on your machine unless you turn on phone push.",
+    body: "Prompts, code, and agent output stay on your machine. The app makes no network calls of its own; phone push, when it arrives, will be off until you turn it on.",
   },
   {
     index: "03",
     title: "Safe by default",
-    body: "Automatic prompts are limited, stoppable, and written to a local log.",
+    body: "The app only observes. It cannot approve, deny, or change what an agent is allowed to do, and every configuration change it makes is backed up first.",
   },
 ];
 
@@ -31,10 +33,11 @@ const POINTS = [
   {
     title: "A queue that keeps the job moving",
     body: "Write the next prompts ahead of time. When a step ends, Skyboy sends the next one, and stops where you marked a pause.",
+    planned: true,
   },
   {
     title: "One window for every session",
-    body: "Project, agent, state, last message, and queue progress. A pause-all control stays visible.",
+    body: "Project, agent, state, last message, and time since it last did anything. Pausing every alert is one click, and the tray icon stays for when the window is closed.",
   },
 ];
 
@@ -50,7 +53,7 @@ export default function Home() {
             </p>
             <Headline />
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <ComingSoonButton />
+              <DownloadButton />
               <Link
                 href="/how-it-works"
                 className="font-mono text-xs uppercase tracking-[0.1em] text-body transition-colors hover:text-pen"
@@ -58,28 +61,42 @@ export default function Home() {
                 See how it works →
               </Link>
             </div>
-            <p className="mt-4 max-w-[42ch] text-sm leading-relaxed text-mute">
-              The desktop app is not built yet. Coming soon joins the waitlist.
+            <p className="mt-4 max-w-[46ch] text-sm leading-relaxed text-mute">
+              Version {RELEASE.version}, released {formatReleaseDate(RELEASE.publishedAt)}, for
+              Windows 10/11. Unsigned, and macOS is not available yet.
             </p>
           </div>
           <SessionDemo />
         </section>
 
         <section className="border-y border-hairline bg-card">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-6 py-5">
-            <p className="font-mono text-xs uppercase tracking-[0.15em] text-mute">Supported now</p>
-            <span className="sk-chip sk-chip--active">
-              <span className="sk-chip__dot" />
-              Claude Code
-            </span>
-            <span className="sk-chip sk-chip--active">
-              <span className="sk-chip__dot" />
-              Codex
-            </span>
-            <p className="font-mono text-xs uppercase tracking-[0.15em] text-mute sm:ml-4">Later</p>
-            <span className="sk-chip">Gemini CLI</span>
-            <span className="sk-chip">Cursor</span>
-            <span className="sk-chip">Linux</span>
+          <div className="mx-auto max-w-6xl px-6 py-5">
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="font-mono text-xs uppercase tracking-[0.15em] text-mute">
+                Supported now
+              </p>
+              <span className="sk-chip sk-chip--active">
+                <span className="sk-chip__dot" />
+                Claude Code
+              </span>
+              <span className="sk-chip sk-chip--active">
+                <span className="sk-chip__dot" />
+                Codex
+              </span>
+              <p className="font-mono text-xs uppercase tracking-[0.15em] text-mute sm:ml-4">
+                Later
+              </p>
+              <span className="sk-chip">Gemini CLI</span>
+              <span className="sk-chip">Cursor</span>
+              <span className="sk-chip">Linux</span>
+            </div>
+            {/* The two agents are not equivalent yet, and the chip row above
+                cannot say so on its own. Codex reports one of the four events. */}
+            <p className="mt-3 max-w-[70ch] text-sm leading-relaxed text-body">
+              Both are supported, but not equally. Claude Code reports all four moments — finished,
+              needs permission, needs input and errors. Codex reports task finished, and nothing
+              else yet.
+            </p>
           </div>
         </section>
 
@@ -103,7 +120,7 @@ export default function Home() {
               <p className="mt-4 text-base leading-relaxed text-body">
                 A long agent task means watching for a permission prompt. Miss it, and the agent
                 sits blocked. Small scripts can play a sound. Skyboy is the desktop app: one place
-                for alerts, and a queue that continues the work.
+                for alerts, and — once it lands — a queue that continues the work.
               </p>
               <Link
                 href="/features"
@@ -118,8 +135,9 @@ export default function Home() {
                   <p className="font-mono text-xs uppercase tracking-[0.12em] text-mute">
                     0{index + 1}
                   </p>
-                  <h3 className="mt-2 text-lg font-semibold tracking-tight text-ink">
+                  <h3 className="mt-2 flex flex-wrap items-center gap-2 text-lg font-semibold tracking-tight text-ink">
                     {point.title}
+                    {point.planned ? <Planned /> : null}
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-body">{point.body}</p>
                 </li>
