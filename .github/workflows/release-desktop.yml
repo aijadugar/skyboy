@@ -133,20 +133,27 @@ jobs:
             target: x86_64-apple-darwin
             bundles: dmg
     env:
-      # Read from secrets here, at the job level, because the `secrets` context
-      # is not available to a job-level `if`. With the secrets unset these are
-      # empty strings, and the bundler produces unsigned installers.
+      # Whether signing is configured at all.
       #
-      # Apple code signing and notarisation.
-      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-      # Windows code signing.
-      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
-      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+      # Booleans, not secrets, so they are safe as ordinary environment
+      # variables, and computed here at the job level so the export step and the
+      # note at the end of the job cannot disagree about whether this build is
+      # signed.
+      #
+      # The secrets themselves are referenced only inside the export step, and
+      # never passed straight through the job environment. That distinction is
+      # the whole point: see the comment on that step for what it cost the first
+      # time.
+      # A signing group counts as configured only when every part of it is
+      # there. The certificate and its password are useless apart, so a half-set
+      # group is treated as not configured - and the export step warns about it
+      # rather than quietly building unsigned while someone believes signing is
+      # on.
+      HAS_APPLE_CERT: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_CERTIFICATE_PASSWORD != '' }}
+      # Notarisation needs all three, and a partial set fails at the end of a
+      # long build.
+      HAS_APPLE_NOTARIZATION: ${{ secrets.APPLE_ID != '' && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+      HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERTIFICATE != '' && secrets.WINDOWS_CERTIFICATE_PASSWORD != '' }}
       # Tells `prepare-hook.mjs` which architecture to build the hook for. The
       # macOS x64 build runs on an arm64 runner, and without this the bundle
       # would carry an arm64 hook that cannot run on the machine it is installed
@@ -170,6 +177,110 @@ jobs:
       - name: Install dependencies
         shell: bash
         run: npm ci --no-audit --no-fund
+
+      # Turns "the secret exists" into "the variable exists", because to the
+      # bundler those are different things.
+      #
+      # This step is here because of a real failure. The signing secrets used to
+      # be passed straight through the job environment, which means an undefined
+      # secret arrived as an EMPTY STRING - and Tauri treats a *present*
+      # variable as "signing was requested". So it ran `security import -f
+      # pkcs12` against nothing and both macOS jobs died with "failed to import
+      # the signing certificate ... the password must match the one used to
+      # export it", blaming a password for a certificate that was never there.
+      # The application compiled fine both times; only the bundling failed.
+      #
+      # Unsigned has to mean the variables are absent, not empty. So each one is
+      # exported only when it has a value, and nothing is exported at all when
+      # no certificate is configured.
+      #
+      # Adding certificates later is still only a matter of adding the secrets:
+      # this step notices and exports them, and no other part of the workflow
+      # changes. The build is not passed `--no-sign`, deliberately - that flag
+      # would have to be removed again before signing could work, which is the
+      # rewrite this design is meant to avoid.
+      - name: Expose the signing variables, if they are configured
+        shell: bash
+        env:
+          # Referenced here, and nowhere else in the workflow. A secret that
+          # reaches a `run:` body is interpolated into the script text; an
+          # environment variable is not, and GitHub masks its value in the log.
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          HAS_APPLE_CERT: ${{ env.HAS_APPLE_CERT }}
+          HAS_APPLE_NOTARIZATION: ${{ env.HAS_APPLE_NOTARIZATION }}
+          HAS_WINDOWS_CERT: ${{ env.HAS_WINDOWS_CERT }}
+        run: |
+          set -euo pipefail
+
+          # The heredoc form rather than `NAME=value`, so a value containing a
+          # newline is still written in the format `$GITHUB_ENV` expects. Test
+          # for the value, not for the variable: a variable that exists and is
+          # empty is exactly the bug this step exists to prevent.
+          expose() {
+            local name="$1" value="$2"
+            if [ -z "$value" ]; then
+              echo "not setting $name (no value)"
+              return 0
+            fi
+            {
+              echo "${name}<<SKYBOY_SIGNING_ENV"
+              printf '%s\n' "$value"
+              echo "SKYBOY_SIGNING_ENV"
+            } >> "$GITHUB_ENV"
+            echo "set $name"
+          }
+
+          if [ "$HAS_APPLE_CERT" = "true" ]; then
+            expose APPLE_CERTIFICATE "$APPLE_CERTIFICATE"
+            expose APPLE_CERTIFICATE_PASSWORD "$APPLE_CERTIFICATE_PASSWORD"
+            expose APPLE_SIGNING_IDENTITY "$APPLE_SIGNING_IDENTITY"
+          else
+            echo "No Apple certificate configured; the macOS build will be unsigned."
+          fi
+
+          if [ "$HAS_APPLE_NOTARIZATION" = "true" ]; then
+            expose APPLE_ID "$APPLE_ID"
+            expose APPLE_PASSWORD "$APPLE_PASSWORD"
+            expose APPLE_TEAM_ID "$APPLE_TEAM_ID"
+          else
+            echo "No notarisation credentials configured; Gatekeeper will warn on first launch even if the app is signed."
+          fi
+
+          if [ "$HAS_WINDOWS_CERT" = "true" ]; then
+            expose WINDOWS_CERTIFICATE "$WINDOWS_CERTIFICATE"
+            expose WINDOWS_CERTIFICATE_PASSWORD "$WINDOWS_CERTIFICATE_PASSWORD"
+          else
+            echo "No Windows certificate configured; the Windows build will be unsigned."
+          fi
+
+          # A group that is half set is a mistake, not a decision: someone
+          # believes signing is on. Say so loudly, because the alternative is an
+          # unsigned release nobody notices until a user reports a warning.
+          half_configured() {
+            local label="$1"; shift
+            if [ "$1" = "true" ]; then
+              return 0
+            fi
+            shift
+            local any_set=false
+            for value in "$@"; do
+              if [ -n "$value" ]; then any_set=true; fi
+            done
+            if [ "$any_set" = "true" ]; then
+              echo "::warning title=$label is half configured::Some of its secrets are set and others are not, so it was treated as not configured and this build is unsigned. Set all of them, or none."
+            fi
+          }
+
+          half_configured "Apple signing" "$HAS_APPLE_CERT" "$APPLE_CERTIFICATE" "$APPLE_CERTIFICATE_PASSWORD"
+          half_configured "Apple notarisation" "$HAS_APPLE_NOTARIZATION" "$APPLE_ID" "$APPLE_PASSWORD" "$APPLE_TEAM_ID"
+          half_configured "Windows signing" "$HAS_WINDOWS_CERT" "$WINDOWS_CERTIFICATE" "$WINDOWS_CERTIFICATE_PASSWORD"
 
       # The checksums job needs to find the tag the draft release was created
       # under, and tauri-action needs it to name the release.
@@ -217,17 +328,30 @@ jobs:
       # `secrets.` on purpose: a secret interpolated into a `run:` body is the
       # pattern GitHub warns about, and it is avoidable here because the job
       # environment already holds the value.
+      # Reports what was actually produced, so the run log answers "is this
+      # signed?" without anyone having to read the workflow. Read from the same
+      # job-level flags the export step used, so the note cannot claim a
+      # certificate that was never exported.
+      #
+      # Three outcomes, and the middle one is worth separating: a signed but
+      # un-notarised macOS build still trips Gatekeeper, so calling it "signed"
+      # and stopping there would mislead whoever reads the log.
       - name: Note whether this build is signed
         shell: bash
         env:
-          # Empty when the secret is absent, which is the case today.
-          HAS_APPLE: ${{ env.APPLE_CERTIFICATE != '' }}
-          HAS_WINDOWS: ${{ env.WINDOWS_CERTIFICATE != '' }}
+          HAS_APPLE: ${{ env.HAS_APPLE_CERT }}
+          HAS_APPLE_NOTARIZATION: ${{ env.HAS_APPLE_NOTARIZATION }}
+          HAS_WINDOWS: ${{ env.HAS_WINDOWS_CERT }}
         run: |
-          if [ "$HAS_APPLE" = "true" ] || [ "$HAS_WINDOWS" = "true" ]; then
-            echo "::notice title=Signed::A signing certificate was present for this build."
-          else
-            echo "::notice title=Unsigned::No signing certificate was present, so these installers are unsigned. Expected for v0.1; see docs/releases.md."
+          if [ "$HAS_APPLE" != "true" ] && [ "$HAS_WINDOWS" != "true" ]; then
+            echo "::notice title=Unsigned::No signing certificate is configured, so no signing variables were exported and these installers are unsigned. Expected for v0.1; see docs/releases.md."
+            exit 0
+          fi
+
+          echo "::notice title=Signed::A signing certificate is configured, so signing was requested."
+
+          if [ "$RUNNER_OS" = "macOS" ] && [ "$HAS_APPLE" = "true" ] && [ "$HAS_APPLE_NOTARIZATION" != "true" ]; then
+            echo "::warning title=Not notarised::An Apple certificate is configured but APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID are not all set, so macOS will still refuse the first launch."
           fi
 
   # ---------------------------------------------------------------------------
