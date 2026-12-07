@@ -1,26 +1,28 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader, PageShell } from "@/components/page-shell";
+import { Planned } from "@/components/planned";
+import { RELEASE } from "@/data/release";
 
 export const metadata: Metadata = {
   title: "How it works",
   description:
-    "How Skyboy hears Claude Code and Codex, chooses an alert, and sends the next prompt from your queue.",
+    "How Skyboy hears Claude Code and Codex and decides which alert to raise. The prompt queue is planned for the next release.",
 };
 
 const FLOW = [
   {
     title: "Event",
-    body: "Claude Code or Codex finishes, asks for permission, or asks a question.",
+    body: "Claude Code finishes, asks for permission, or asks a question. Codex reports only the first of those.",
   },
   {
     title: "Listener",
-    body: "A bundled helper receives the hook and forwards it to Skyboy on your computer.",
+    body: "A helper installed in your user folder receives the hook and forwards it to Skyboy over a local connection.",
   },
-  { title: "Rules", body: "Skyboy picks the alert and, if a queue is active, the next step." },
+  { title: "Rules", body: "Skyboy decides whether this moment is worth interrupting you for." },
   {
     title: "Action",
-    body: "Sound, ring, banner, or phone push. The queue runner may send the next prompt. The history log records it.",
+    body: "A sound, a repeating ring, and a desktop banner — whatever you set for that agent and that moment. The history log records it.",
   },
 ];
 
@@ -48,8 +50,9 @@ export default function HowItWorksPage() {
           What happens on your computer
         </h2>
         <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-body">
-          The agent never talks to a Skyboy server. The hook stays on the machine, and Skyboy
-          decides the alert, the next queue step, and the log entry.
+          The agent never talks to a Skyboy server, and neither does Skyboy. The hook stays on the
+          machine, and Skyboy decides which alert to raise and writes the log entry. That is the
+          whole of {RELEASE.version}: it watches, and it tells you.
         </p>
         <div className="mt-6 overflow-x-auto rounded-md border border-hairline bg-card p-5 sm:p-8">
           <div className="flex min-w-[40rem] items-stretch gap-4">
@@ -59,7 +62,7 @@ export default function HowItWorksPage() {
               </p>
               <p className="mt-2 text-sm font-semibold text-ink">Event fires</p>
               <p className="mt-1 text-sm leading-relaxed text-body">
-                Done, needs permission, or needs input.
+                Finished, needs permission, or needs input — as far as that agent reports them.
               </p>
             </div>
             <div className="flex items-center font-mono text-pen" aria-hidden="true">
@@ -74,20 +77,23 @@ export default function HowItWorksPage() {
                   Event listener, then the rules engine
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-body">
-                  Which alert, and which queue step, if any.
+                  Which alert, and whether this moment is worth interrupting you for.
                 </p>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div className="rounded-md border border-hairline bg-paper p-4">
                   <p className="text-sm font-semibold text-ink">Alert layer</p>
                   <p className="mt-1 text-sm leading-relaxed text-body">
-                    Sound, ring, desktop banner, or phone push.
+                    Sound, ring, and desktop banner.
                   </p>
                 </div>
                 <div className="rounded-md border border-hairline bg-paper p-4">
-                  <p className="text-sm font-semibold text-ink">Queue runner</p>
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+                    Queue runner
+                    <Planned />
+                  </p>
                   <p className="mt-1 text-sm leading-relaxed text-body">
-                    Sends the next prompt you wrote.
+                    Will send the next prompt you wrote. Not in this release.
                   </p>
                 </div>
                 <div className="rounded-md border border-hairline bg-paper p-4">
