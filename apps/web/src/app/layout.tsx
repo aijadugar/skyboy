@@ -6,7 +6,8 @@ import "drawably/style.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
-const description = "Your second brain for AI coding agents.";
+const description =
+  "A desktop notifier for Claude Code and Codex. Know the moment your agent is done, needs permission, or needs an answer.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://skyboy.in"),

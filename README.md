@@ -6,11 +6,14 @@ Skyboy is a desktop notifier for AI coding agents, starting with **Claude Code**
 
 Website: **https://skyboy.in**
 
-The desktop app is in this repository and is **not released yet**. It lives in
-`apps/desktop` — a Tauri app with a Rust core and a React interface — next to
-`apps/hook`, the small helper an agent's configuration runs. Items described as
-planned do not exist yet. The download button still says **Coming soon** and
-opens the waitlist.
+The desktop app is in this repository and **0.1.0 is released for Windows only**.
+It lives in `apps/desktop` — a Tauri app with a Rust core and a React interface —
+next to `apps/hook`, the small helper an agent's configuration runs. macOS is not
+available yet: the build needs code signing in place first. Linux comes after.
+
+The installers are **unsigned**, so Windows SmartScreen warns before the app runs.
+That is expected until certificates exist; the download page explains how to check
+the SHA-256 instead. The download button on the site points at GitHub Releases.
 
 How Claude Code and Codex expose events is documented, with links and dates, in
 [docs/hooks.md](docs/hooks.md). Re-check it against the agents' current
@@ -43,8 +46,11 @@ The site is marketing and download only. The app runs on the user's computer.
 | FAQ          | Short answers                                                                     |
 | Contact      | Support and feedback                                                              |
 
-Until the app ships, the download button says **Coming soon** and opens the waitlist. Forms ask only for the fields they need, say why, and link to the privacy page. They open an email to contact@skyboy.in. The site does not store the submission.
-
+The download button links straight to the installer on GitHub Releases for the
+visitor's platform, and to the download page for everyone else. The site keeps no
+copy of the installers. Forms ask only for the fields they need, say why, and link
+to the privacy page. They open an email to contact@skyboy.in. The site does not
+store the submission.
 Contact: contact@skyboy.in
 
 ## What the app will do

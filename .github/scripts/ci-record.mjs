@@ -532,6 +532,10 @@ const REQUIRED_ON = {
   changes: ["pull_request", "push", "merge_group", "workflow_dispatch"],
   lint: ["pull_request", "push", "merge_group", "workflow_dispatch"],
   typecheck: ["pull_request", "push", "merge_group", "workflow_dispatch"],
+  // The website's release data has to agree with apps/desktop, so this runs on
+  // every event rather than being gated on desktop paths. A version bump in the
+  // app can break it without any file under apps/web changing.
+  "release-data": ["pull_request", "push", "merge_group", "workflow_dispatch"],
   // Formatting is required on every event, pushes to main included. It has no
   // gate and no path filter, so it can never legitimately be skipped.
   format: ["pull_request", "push", "merge_group", "workflow_dispatch"],

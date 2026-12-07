@@ -5,7 +5,7 @@ import { PageHeader, PageShell } from "@/components/page-shell";
 export const metadata: Metadata = {
   title: "Privacy",
   description:
-    "What Skyboy keeps on your computer, what phone push can send, and which fields the website forms collect.",
+    "What Skyboy keeps on your computer, what it sends nowhere, and which fields the website forms collect.",
 };
 
 export default function PrivacyPage() {
@@ -14,25 +14,40 @@ export default function PrivacyPage() {
       <PageHeader
         eyebrow="Privacy"
         title="Local unless you send it."
-        lede="Desktop alerts and queues do not need an account. The website collects only the fields on its forms, and those forms open an email instead of storing a copy here."
+        lede="Skyboy needs no account. The website collects only the fields on its forms, and those forms open an email instead of storing a copy here."
       />
 
       <div className="mt-12 max-w-3xl space-y-10 text-sm leading-relaxed text-body">
         <section>
           <h2 className="text-2xl font-semibold tracking-tight text-ink">On your computer</h2>
           <ul className="mt-4 list-disc space-y-2 pl-5">
-            <li>Prompts, agent output, and history are stored only on your machine.</li>
             <li>
-              Skyboy does not run a queued prompt unless you created that queue, and the app shows
-              when a queue is active.
+              Events, alerts and the history are stored only on your machine, in a local database
+              next to the app&rsquo;s settings.
             </li>
             <li>
-              Step limits and time limits bound automatic prompts. You can cancel them at any
-              moment.
+              The app makes no network calls of its own. The helper it installs talks to the app
+              over a local connection and does nothing else.
             </li>
             <li>
-              There is no telemetry in the app unless you opt in. That opt-in does not exist yet,
-              because the app is not built.
+              Skyboy only observes your agents. It cannot approve, deny, or change what an agent is
+              allowed to do.
+            </li>
+            <li>
+              Editing an agent&rsquo;s configuration is reversible: the file is copied to a backup
+              first, and turning the integration off removes only Skyboy&rsquo;s own entries.{" "}
+              <Link
+                href="/docs#codex"
+                className="text-pen underline decoration-hairline underline-offset-2 hover:decoration-pen"
+              >
+                Docs
+              </Link>
+              .
+            </li>
+            <li>
+              There is no telemetry, and there is no opt-in for any. A prompt queue, which would run
+              prompts you wrote, is planned for the next release; when it lands, this list will say
+              how it is bounded.
             </li>
           </ul>
         </section>
@@ -40,11 +55,15 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-2xl font-semibold tracking-tight text-ink">Phone push</h2>
           <p className="mt-4">
-            Phone push is off by default. It sends only what you enable, and the app shows that text
-            before it goes out. You can limit the message to “Task finished,” with no code and no
-            prompt. The first delivery path is an ntfy topic with a long random name, or a
+            Not in this release, so nothing leaves your computer today. When it arrives it will be
+            off by default, it will send only what you enable, and the app will show you that text
+            before it goes out. You will be able to limit the message to “Task finished,” with no
+            code and no prompt.
+          </p>
+          <p className="mt-3">
+            The intended first delivery path is an ntfy topic with a long random name, or a
             self-hosted ntfy server you enter. A Skyboy mobile app, which would use a relay, is
-            planned and is not part of this site.
+            further out.
           </p>
         </section>
 
