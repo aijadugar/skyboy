@@ -676,6 +676,69 @@ jobs:
           if-no-files-found: warn
 
   # ---------------------------------------------------------------------------
+  # Release data
+  # ---------------------------------------------------------------------------
+  # Checks that apps/web/src/data/release.ts agrees with the app it describes
+  # and with itself: the version matches apps/desktop, the tag is v + version,
+  # every URL is the release asset URL for that tag, and every checksum is 64
+  # hex characters.
+  #
+  # Like the other site checks, this runs on every event with no path filter. A
+  # version bump in apps/desktop can break it without a single file under
+  # apps/web changing, which is precisely the case a desktop-path filter would
+  # skip.
+  release-data:
+    name: Release data
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Record the pull request number
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+        run: node .github/scripts/ci-record.mjs pr-number
+
+      # `pipefail` so a failing script fails the step through `tee`.
+      - name: Check the release data
+        id: check
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/check-release-data.mjs 2>&1 | tee ci-results/release-data.log
+
+      - name: Record the result
+        if: always()
+        shell: bash
+        env:
+          CHECK_OUTCOME: ${{ steps.check.outcome }}
+        run: |
+          set +e
+          code=0; [ "$CHECK_OUTCOME" = "success" ] || code=1
+          node .github/scripts/ci-record.mjs parse --job release-data --tool release-data \
+            --input ci-results/release-data.log --exit-code "$code"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-results-release-data
+          path: ci-results/
+          retention-days: 5
+          if-no-files-found: warn
+
+  # ---------------------------------------------------------------------------
   # Format
   # ---------------------------------------------------------------------------
   # Prettier is the only style gate. It runs on every event, pushes to main
@@ -1066,6 +1129,7 @@ jobs:
       - changes
       - lint
       - typecheck
+      - release-data
       - format
       - test
       - rust
@@ -1118,6 +1182,7 @@ jobs:
             changes=${{ needs.changes.result }}
             lint=${{ needs.lint.result }}
             typecheck=${{ needs.typecheck.result }}
+            release-data=${{ needs.release-data.result }}
             format=${{ needs.format.result }}
             test=${{ needs.test.result }}
             rust=${{ needs.rust.result }}
