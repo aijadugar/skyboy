@@ -1,6 +1,41 @@
 # Skyboy
 
-**Know the moment your coding agent is done, and keep it working while you're away.**
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/aijadugar/skyboy/releases/tag/v0.1.0)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-lightgrey.svg)](https://github.com/aijadugar/skyboy/releases/tag/v0.1.0)
+
+Skyboy is a desktop notifier for AI coding agents, starting with **Claude Code** and **Codex**. It alerts you the way you choose when a task finishes or the agent needs you. It can then send the next prompt from a queue you wrote, so long jobs keep moving without you sitting at the screen.
+
+## Quick start
+
+### Desktop app (Windows)
+
+1. Download the installer from the [GitHub Releases](https://github.com/aijadugar/skyboy/releases/tag/v0.1.0) page.
+2. Run the installer (you may need to allow unsigned apps via Windows SmartScreen).
+3. After installation, launch **Skyboy**.
+4. Install the appropriate hook in your agent configuration (see [docs/hooks.md](docs/hooks.md)).
+5. Run the agent; Skyboy will surface notifications.
+
+### Website
+
+```bash
+npm install
+npm run dev
+```
+
+The Next.js app lives in `apps/web` and runs at `http://localhost:3000`.
+
+## Roadmap
+
+| Goal | Target | Status |
+|------|--------|--------|
+| macOS release | Q4 2025 | Pending code‑signing setup |
+| Linux release | Q1 2026 | Planning |
+| Phone‑push (ntfy) | Q1 2026 | Design & implementation |
+| Prompt‑queue enhancements (pause/step limits) | Q2 2026 | Backlog |
+| Open‑source mobile companion app | 2027 | Concept phase |
+
+
 
 Skyboy is a desktop notifier for AI coding agents, starting with **Claude Code** and **Codex**. It alerts you the way you choose when a task finishes or the agent needs you. It can then send the next prompt from a queue you wrote, so long jobs keep moving without you sitting at the screen.
 
